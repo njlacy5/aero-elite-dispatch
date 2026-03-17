@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Aero Elite Dispatch Status</title>
+
+<style>
+
+body{
+background:#0a0a0a;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+h1{
+font-size:48px;
+margin-top:20px;
+}
+
+.subtitle{
+color:#aaa;
+margin-bottom:20px;
+}
+
+.category{
+font-size:50px;
+padding:15px;
+border-radius:10px;
+display:inline-block;
+}
+
+.VFR{background:#00c853;}
+.MVFR{background:#2196f3;}
+.IFR{background:#d50000;}
+.LIFR{background:#ff66cc;}
+
+.status{
+font-size:60px;
+margin-top:30px;
+padding:20px;
+border-radius:10px;
+display:inline-block;
+}
+
+.go{background:#00c853;}
+.solo{background:#66bb6a;}
+.dual{background:#ffc107;color:black;}
+.ifr{background:#d50000;}
+.waiver{background:#ff1744;}
+.nogo{background:#6a1b9a;}
+
+.grid{
+margin-top:30px;
+font-size:28px;
+}
+
+.metar{
+margin-top:20px;
+font-size:22px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Aero Elite Dispatch Status</h1>
+<div class="subtitle">Leesburg Executive Airport (KJYO)</div>
+
+<div id="category" class="category">Loading</div>
+
+<br><br>
+
+<div id="status" class="status">Checking</div>
+
+<div class="grid">
+
+<div id="ceiling"></div>
+<div id="visibility"></div>
+<div id="wind"></div>
+<div id="crosswind"></div>
+
+</div>
+
+<div id="metar" class="metar"></div>
+
+<script>
+
+const runwayHeading = 170
+
+function crosswindComponent(dir,spd){
+let angle=Math.abs(dir-runwayHeading)
+return Math.round(spd*Math.sin(angle*Math.PI/180))
+}
+
+function parseMetar(metar){
+
+let vis=10
+let wind=0
+let windDir=0
+let ceiling=99999
+
+let visMatch=metar.match(/(\d+)SM/)
+if(visMatch) vis=parseInt(visMatch[1])
+
+let windMatch=metar.match(/(\d{3})(\d{2})KT/)
+if(windMatch){
+windDir=parseInt(windMatch[1])
+wind=parseInt(windMatch[2])
+}
+
+let clouds=metar.match(/(BKN|OVC)(\d{3})/g)
+
+if(clouds){
+clouds.forEach(c=>{
+let h=parseInt(c.substring(3))*100
+if(h<ceiling) ceiling=h
+})
+}
+
+let category="VFR"
+
+if(ceiling<500 || vis<1) category="LIFR"
+else if(ceiling<1000 || vis<3) category="IFR"
+else if(ceiling<3000 || vis<5) category="MVFR"
+
+return {vis,wind,windDir,ceiling,category}
+
+}
+
+async function update(){
+
+try{
+
+let res=await fetch("https://tgftp.nws.noaa.gov/data/observations/metar/stations/KJYO.TXT")
+
+let text=await res.text()
+
+let lines=text.trim().split("\n")
+
+let metar=lines[1]
+
+document.getElementById("metar").innerText="METAR: "+metar
+
+let wx=parseMetar(metar)
+
+let cross=crosswindComponent(wx.windDir,wx.wind)
+
+document.getElement
